@@ -60,12 +60,30 @@ function positionInfo(){
  const card=info.getBoundingClientRect(),point=map.latLngToContainerPoint([selected.lat,selected.lng]);
  const mapLeft=mapRect.left-appRect.left,mapTop=mapRect.top-appRect.top,mapRight=mapRect.right-appRect.left,mapBottom=mapRect.bottom-appRect.top;
  const markerX=mapLeft+point.x,markerY=mapTop+point.y,margin=10;
- const minX=mapLeft+Math.min(margin,card.width/2),maxX=mapRight-Math.min(margin,card.width/2);
- const left=Math.max(minX,Math.min(maxX,markerX));
+ const minX=mapLeft+card.width/2+margin,maxX=mapRight-card.width/2-margin;
+ let left=minX<=maxX?Math.max(minX,Math.min(maxX,markerX)):(mapLeft+mapRight)/2;
  const minTop=mapTop+selectedInfoInset,maxTop=mapBottom-card.height-selectedInfoInset;
  let top=markerY-card.height-selectedInfoGap;
  if(top<minTop){const below=markerY+selectedInfoGap;top=below<=maxTop?below:Math.max(minTop,Math.min(maxTop,top))}
  else top=Math.min(top,maxTop);
+ const directory=$('show-directory');
+ if(!directory.hidden&&getComputedStyle(directory).display!=='none'){
+  const control=directory.getBoundingClientRect(),controlLeft=control.left-appRect.left,controlRight=control.right-appRect.left;
+  const controlTop=control.top-appRect.top,controlBottom=control.bottom-appRect.top,gap=8;
+  const overlaps=(x,y)=>x-card.width/2<controlRight&&x+card.width/2>controlLeft&&y<controlBottom&&y+card.height>controlTop;
+  if(overlaps(left,top)){
+   const vertical=[controlBottom+gap,controlTop-card.height-gap]
+    .filter(y=>y>=minTop&&y<=maxTop&&(y+card.height<=markerY-selectedInfoGap||y>=markerY+selectedInfoGap)&&!overlaps(left,y))
+    .sort((a,b)=>Math.abs(a-top)-Math.abs(b-top));
+   if(vertical.length)top=vertical[0];
+   else{
+    const side=[controlLeft-gap-card.width/2,controlRight+gap+card.width/2]
+     .filter(x=>x>=minX&&x<=maxX&&!overlaps(x,top))
+     .sort((a,b)=>Math.abs(a-left)-Math.abs(b-left));
+    if(side.length)left=side[0];
+   }
+  }
+ }
  info.style.left=`${left}px`;info.style.top=`${top}px`;info.style.right='auto';info.style.bottom='auto';info.style.transform='translateX(-50%)';
 }
 function keepInfoAboveMarker(){
