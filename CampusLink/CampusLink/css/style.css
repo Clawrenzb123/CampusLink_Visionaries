@@ -71,10 +71,10 @@ body[data-page=map] .ft{padding:7px 12px;font-size:11px;line-height:1.25}
 .ph{position:relative;height:140px;background:linear-gradient(135deg,#eef2f8,#e4eaf3);display:flex;align-items:center;justify-content:center;color:#73819a;font-size:13px}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .photo-gallery{overflow:hidden;touch-action:pan-y}
-.gallery-arrow{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:rgba(10,42,94,.78);color:#fff;font-size:24px;line-height:30px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(10,42,94,.25)}
-.gallery-arrow:hover{background:var(--navy)}
+.gallery-arrow{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:24px;line-height:30px;text-align:center;cursor:pointer;text-shadow:0 1px 5px rgba(0,0,0,.9)}
+.gallery-arrow:hover{background:transparent}
 .gallery-prev{left:8px}.gallery-next{right:8px}
-.gallery-expand{position:absolute;z-index:5;right:8px;bottom:8px;width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.72);border-radius:7px;background:rgba(10,42,94,.8);color:#fff;cursor:pointer}
+.gallery-expand{position:absolute;z-index:5;right:8px;bottom:8px;width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:transparent;color:#fff;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,.9))}
 .gallery-expand[hidden]{display:none}
 .gallery-expand svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gallery-dots{position:absolute;z-index:4;left:50%;bottom:7px;display:flex;gap:5px;transform:translateX(-50%);padding:4px 6px;border-radius:12px;background:rgba(10,42,94,.55)}
@@ -148,6 +148,8 @@ body.login{background-color:var(--navy);background-image:linear-gradient(90deg,r
  .app.location-selected #info .gallery-arrow{width:28px;height:28px;font-size:20px;line-height:26px}
  .app.location-selected #info .gallery-prev{left:6px}.app.location-selected #info .gallery-next{right:6px}
  .app.location-selected #info .gallery-expand{width:28px;height:28px}
+ .app.location-selected #info .gallery-arrow:focus-visible,
+ .app.location-selected #info .gallery-expand:focus-visible{outline:2px solid #fff;outline-offset:1px}
  .app.location-selected #info .b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6px;padding:8px}
  .app.location-selected #info .map-location-heading,
  .app.location-selected #info #ds,
