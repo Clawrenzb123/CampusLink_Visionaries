@@ -1,4 +1,4 @@
-const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,cur=null,selected=null,gt=null,locWatch=null,pathGraph={},positioningInfo=false;
+const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,cur=null,selected=null,gt=null,locWatch=null,pathGraph={};
 const normalize=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const fm=d=>d>=1000?(d/1000).toFixed(1)+' kilometers':Math.round(d)+' meters';
 const selectedInfoGap=18,selectedInfoInset=8;
@@ -44,7 +44,7 @@ function setupMapGallery(b){
 }
 addEventListener('campus-ready',()=>{
  map=L.map('map',{zoomSnap:.25,attributionControl:false,maxBoundsViscosity:1});
- map.on('move zoom resize',positionInfo);map.on('moveend zoomend resize',keepInfoAboveMarker);
+ map.on('move zoom resize moveend zoomend',positionInfo);
  L.imageOverlay('img/campus-plan.png',C.bounds).addTo(map);map.fitBounds(C.bounds);
  const z=map.getBoundsZoom(C.bounds);map.setMinZoom(z).setMaxZoom(z+2.5).setMaxBounds(L.latLngBounds(C.bounds).pad(.03));
  buildPathGraph();
@@ -99,15 +99,6 @@ function positionInfo(){
  }
  info.style.left=`${left}px`;info.style.top=`${top}px`;info.style.right='auto';info.style.bottom='auto';info.style.transform='translateX(-50%)';
 }
-function keepInfoAboveMarker(){
- const info=$('info');if(!selected||info.style.display==='none'||positioningInfo)return;
- positioningInfo=true;
- try{
-  const point=map.latLngToContainerPoint([selected.lat,selected.lng]),card=info.getBoundingClientRect(),needed=card.height+selectedInfoInset+selectedInfoGap;
-  if(point.y<needed&&map.getSize().y>needed+16){map.setMaxBounds(map.getBounds().pad(.25));map.panBy([0,point.y-needed],{animate:false})}
-  positionInfo();
- }finally{positioningInfo=false}
-}
 function search(raw){const v=normalize(raw);const l=!v?C.buildings:C.buildings.filter(b=>normalize([b.name,b.label,...b.aliases].join(' ')).includes(v));
  render(l);say(v?(l.length?`${l.length} matching location${l.length===1?'':'s'} found`:'No matching location found. Try a shorter name or category.'):`Showing ${l.length} locations`)}
 function render(l){$('list').innerHTML=l.map(b=>`<div class="item${cur&&cur.id===b.id?' destination':''}" id="i-${b.id}" role="button" tabindex="0" onclick="pick('${b.id}')"><strong class="item-name">${b.name}</strong><span class="dest-tag"${cur&&cur.id===b.id?'':' hidden'}>Destination</span><small>${b.label}</small></div>`).join('');
@@ -132,7 +123,7 @@ function pick(id){const b=C.buildings.find(x=>x.id==id);if(!b)return;if($('image
  document.querySelectorAll('.item').forEach(e=>e.classList.toggle('on',e.id=='i-'+id));
  const li=$('i-'+id);if(li)li.scrollIntoView({block:'nearest'});
  const mobile=matchMedia('(max-width:760px)').matches,app=document.querySelector('.app');
- const focusLocation=()=>{map.flyTo([b.lat,b.lng],map.getMinZoom()+(mobile ? .65 : 1.5));setTimeout(keepInfoAboveMarker,350)};
+ const focusLocation=()=>{map.flyTo([b.lat,b.lng],map.getMinZoom()+(mobile ? .65 : 1.5));setTimeout(positionInfo,350)};
  if(mobile){
   app.classList.add('location-selected');
   if(!app.classList.contains('directory-hidden')){
