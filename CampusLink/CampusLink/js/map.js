@@ -26,6 +26,7 @@ function setupMapGallery(b){
    gallery.querySelector('.gallery-prev').onclick=()=>showMapGalleryPhoto(mapGalleryIndex-1);
    gallery.querySelector('.gallery-next').onclick=()=>showMapGalleryPhoto(mapGalleryIndex+1);
    gallery.querySelectorAll('.gallery-dot').forEach((dot,i)=>dot.onclick=()=>showMapGalleryPhoto(i));
+   CampusGallery.enableSwipe(gallery,()=>showMapGalleryPhoto(mapGalleryIndex-1),()=>showMapGalleryPhoto(mapGalleryIndex+1));
   }
   showMapGalleryPhoto(0);
  });
@@ -35,7 +36,7 @@ addEventListener('campus-ready',()=>{
  L.imageOverlay('img/campus-plan.png',C.bounds).addTo(map);map.fitBounds(C.bounds);
  const z=map.getBoundsZoom(C.bounds);map.setMinZoom(z).setMaxZoom(z+2.5).setMaxBounds(L.latLngBounds(C.bounds).pad(.03));
  buildPathGraph();
- C.buildings.forEach(b=>{mk[b.id]=L.marker([b.lat,b.lng],{icon:ic(0)}).addTo(map).bindTooltip(b.name,{direction:'top',offset:[0,-8]}).on('click',()=>pick(b.id))});
+ C.buildings.forEach(b=>{mk[b.id]=L.marker([b.lat,b.lng],{icon:ic(0)}).addTo(map).bindTooltip(b.name,{className:'campus-location-tooltip',direction:'top',offset:[0,-8]}).on('click',()=>pick(b.id))});
  render(C.buildings); $('q').oninput=e=>search(e.target.value);
  $('q').onkeydown=e=>{if(e.key==='Enter'){const first=$('list').querySelector('.item');if(first)first.click()}};
  $('close-info').onclick=closeInfo;
@@ -52,7 +53,7 @@ function toggleDirectory(open){$('directory-panel').hidden=!open;$('show-directo
  requestAnimationFrame(()=>map.invalidateSize({pan:false}))}
 function search(raw){const v=normalize(raw);const l=!v?C.buildings:C.buildings.filter(b=>normalize([b.name,b.label,...b.aliases].join(' ')).includes(v));
  render(l);say(v?(l.length?`${l.length} matching location${l.length===1?'':'s'} found`:'No matching location found. Try a shorter name or category.'):`Showing ${l.length} locations`)}
-function render(l){$('list').innerHTML=l.map(b=>`<div class="item${cur&&cur.id===b.id?' destination':''}" id="i-${b.id}" role="button" tabindex="0" onclick="pick('${b.id}')">${b.name}<span class="dest-tag"${cur&&cur.id===b.id?'':' hidden'}>Destination</span><small>${b.label}</small></div>`).join('');
+function render(l){$('list').innerHTML=l.map(b=>`<div class="item${cur&&cur.id===b.id?' destination':''}" id="i-${b.id}" role="button" tabindex="0" onclick="pick('${b.id}')"><strong class="item-name">${b.name}</strong><span class="dest-tag"${cur&&cur.id===b.id?'':' hidden'}>Destination</span><small>${b.label}</small></div>`).join('');
  $('list').querySelectorAll('.item').forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}})}
 function clearRoute(){if(line){map.removeLayer(line);line=null}}
 function closeInfo(){$('info').style.display='none'}

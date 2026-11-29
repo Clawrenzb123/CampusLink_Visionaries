@@ -1,7 +1,9 @@
 :root{--navy:#0a2a5e;--navy2:#123a7a;--gold:#c9a227;--bg:#f3f5f9;--text:#1c2433;--mut:#5d6b82;--line:#dde3ec}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;visibility:hidden}
+html{background:var(--bg)}
+body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:transparent;color:var(--text);min-height:100vh;display:flex;flex-direction:column;visibility:hidden;position:relative;z-index:1}
+.site-background{position:fixed;inset:0;z-index:9999;width:100%;height:100%;object-fit:cover;opacity:.2;mix-blend-mode:multiply;pointer-events:none}
 body.ready,body.login{visibility:visible;animation:page-enter .2s ease-out both}
 @keyframes page-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @view-transition{navigation:auto}
@@ -12,7 +14,7 @@ body.ready,body.login{visibility:visible;animation:page-enter .2s ease-out both}
 @keyframes page-leave{to{opacity:0;transform:translateY(-3px)}}
 @keyframes nav-link-exit{to{opacity:.55;transform:scale(.94)}}
 @keyframes nav-link-enter{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){body.ready,body.login{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
+@media(prefers-reduced-motion:reduce){body.ready,body.login{animation:none}.site-background{display:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
 a{color:inherit;text-decoration:none}
 h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--navy)}
 .top{background:var(--navy);color:#cfd9ee;font-size:12.5px;padding:7px 32px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -67,7 +69,7 @@ body[data-page=map] .ft{padding:7px 12px;font-size:11px;line-height:1.25}
 .clear-destination{margin-top:10px;width:100%;background:#fff;color:#a52a2a;border:1px solid #a52a2a}
 .ph{position:relative;height:140px;background:linear-gradient(135deg,#eef2f8,#e4eaf3);display:flex;align-items:center;justify-content:center;color:#73819a;font-size:13px}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.photo-gallery{overflow:hidden}
+.photo-gallery{overflow:hidden;touch-action:pan-y}
 .gallery-arrow{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:rgba(10,42,94,.78);color:#fff;font-size:24px;line-height:30px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(10,42,94,.25)}
 .gallery-arrow:hover{background:var(--navy)}
 .gallery-prev{left:8px}.gallery-next{right:8px}
@@ -92,10 +94,11 @@ body[data-page=map]{height:100vh}
 #close-info{position:absolute;right:8px;top:8px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:var(--navy);font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(10,42,94,.15)}
 .item:focus,.item:focus-visible,.btn:focus-visible,#close-info:focus-visible,input:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
 .item{padding:9px 10px;border-left:3px solid transparent;cursor:pointer;font-size:14px;border-bottom:1px solid var(--line)}
-.item small{display:block;color:var(--mut);font-size:12px}.item:hover{background:#f3f5f9}.item.on{border-left-color:var(--gold);background:#fbf6e4}
+.item .item-name{color:var(--navy);font-weight:700}.item small{display:block;color:var(--mut);font-size:12px}.item:hover{background:#f3f5f9}.item.on{border-left-color:var(--gold);background:#fbf6e4}
 .item.destination{border-left-color:#187545;background:#eaf7ef}
 .dest-tag{float:right;padding:2px 6px;border-radius:10px;background:#187545;color:#fff;font-size:10px;font-weight:700}
 #map{flex:1;background:#dfe6f0}
+.leaflet-tooltip.campus-location-tooltip{color:var(--navy);font-weight:700}
 #info{position:absolute;right:18px;bottom:18px;width:300px;z-index:999;background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:4px;box-shadow:0 6px 20px rgba(10,42,94,.2);display:none}
 #info .ph{height:150px}#info .b{padding:14px}#info p{color:var(--mut);font-size:13.5px;margin:4px 0 8px}
 .route-note{font-size:11px!important;color:var(--mut)!important;border-top:1px solid var(--line);padding-top:7px}
@@ -114,7 +117,7 @@ body.login{background-color:var(--navy);background-image:linear-gradient(90deg,r
 @media(max-width:900px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  .hd{padding:10px 16px;gap:10px}.brand img{width:42px;height:42px}.brand b{font-size:21px}.brand small{font-size:10px}
- .hd nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;padding:2px 0 0}
+ .hd nav{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;padding:2px 0 0}
  .hd nav a{display:flex;align-items:center;justify-content:center;min-width:0;margin:0;padding:9px 5px;font-size:12.5px;line-height:1.2;text-align:center;white-space:normal}
  .top{padding:7px 12px;font-size:10px}.top>span:first-child{max-width:48%}.top .account{gap:7px}.top .logout-link{padding:6px 8px;font-size:11px}
  .wrap{padding:28px 18px}.home-grid{grid-template-columns:1fr}.home-card{min-height:150px}
@@ -428,16 +431,6 @@ body[data-page=index] .hero-kicker{display:flex;align-items:center;gap:9px;color
  .purpose-grid article,.team-card,.home-card::after{transition:none}
 }
 
-body[data-page=index],body[data-page=about],body[data-page=buildings]{
- background-color:#f8f9fb;
- background-image:
-  radial-gradient(ellipse at 12% 22%,rgba(201,162,39,.045),transparent 34%),
-  radial-gradient(ellipse at 88% 38%,rgba(18,58,122,.045),transparent 36%),
-  linear-gradient(45deg,transparent 48.8%,rgba(10,42,94,.027) 49.5%,rgba(10,42,94,.027) 50.5%,transparent 51.2%),
-  linear-gradient(-45deg,transparent 48.8%,rgba(10,42,94,.027) 49.5%,rgba(10,42,94,.027) 50.5%,transparent 51.2%);
- background-size:auto,auto,112px 112px,112px 112px;
- background-attachment:fixed;
-}
 body[data-page=index] .home-how{
  background-color:rgba(255,255,255,.82);
  background-image:linear-gradient(135deg,rgba(255,255,255,.85),rgba(244,247,251,.9));
@@ -445,9 +438,6 @@ body[data-page=index] .home-how{
 body[data-page=about] .team-section{
  background-color:rgba(244,247,251,.88);
  background-image:linear-gradient(135deg,rgba(255,255,255,.78),rgba(235,240,248,.88));
-}
-@media(max-width:760px){
- body[data-page=index],body[data-page=about],body[data-page=buildings]{background-attachment:scroll}
 }
 
 @keyframes content-arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}

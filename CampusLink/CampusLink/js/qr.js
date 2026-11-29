@@ -33,6 +33,8 @@ const CampusQR={
   modal.hidden=false;
   modal.dataset.url=url.href;
   document.body.classList.add('qr-open');
+  const background=document.querySelector('.site-background');
+  if(background)background.style.visibility='hidden';
   modal.querySelector('.qr-close').focus();
   document.getElementById('qr-download').onclick=()=>CampusQR.download(placeName);
   document.getElementById('qr-share').onclick=()=>CampusQR.share(placeName);
@@ -41,6 +43,8 @@ const CampusQR={
   const modal=document.getElementById('qr-modal');
   if(modal)modal.hidden=true;
   document.body.classList.remove('qr-open');
+  const background=document.querySelector('.site-background');
+  if(background)background.style.visibility='';
  },
  canvas(){
   const code=document.getElementById('qr-code');

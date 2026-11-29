@@ -102,6 +102,7 @@ function setupCardGallery(gallery){
  gallery.querySelector('.gallery-prev').onclick=e=>{e.preventDefault();show(index-1)};
  gallery.querySelector('.gallery-next').onclick=e=>{e.preventDefault();show(index+1)};
  dots.querySelectorAll('.gallery-dot').forEach((dot,i)=>dot.onclick=e=>{e.preventDefault();show(i)});
+ CampusGallery.enableSwipe(gallery,()=>show(index-1),()=>show(index+1));
  }
 }
 </script><script src="lib/qrcode.min.js"></script><script src="js/qr.js"></script></body></html>
