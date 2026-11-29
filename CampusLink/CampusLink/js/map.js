@@ -1,6 +1,7 @@
-const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,cur=null,selected=null,gt=null,locWatch=null,pathGraph={};
+const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,cur=null,selected=null,gt=null,locWatch=null,pathGraph={},positioningInfo=false;
 const normalize=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const fm=d=>d>=1000?(d/1000).toFixed(1)+' kilometers':Math.round(d)+' meters';
+const selectedInfoGap=18,selectedInfoInset=8;
 const ic=(s,d)=>L.divIcon({className:'',html:`<div class="dot${s?' sel':''}${d?' dest':''}"></div>`,iconSize:[22,22],iconAnchor:[11,11]});
 const photo=b=>`${b.folder}/${b.id}/photo.jpg`;
 let mapGalleryPhotos=[],mapGalleryIndex=0;
@@ -33,6 +34,7 @@ function setupMapGallery(b){
 }
 addEventListener('campus-ready',()=>{
  map=L.map('map',{zoomSnap:.25,attributionControl:false,maxBoundsViscosity:1});
+ map.on('move zoom resize',positionInfo);map.on('moveend zoomend resize',keepInfoAboveMarker);
  L.imageOverlay('img/campus-plan.png',C.bounds).addTo(map);map.fitBounds(C.bounds);
  const z=map.getBoundsZoom(C.bounds);map.setMinZoom(z).setMaxZoom(z+2.5).setMaxBounds(L.latLngBounds(C.bounds).pad(.03));
  buildPathGraph();
@@ -50,17 +52,40 @@ addEventListener('campus-ready',()=>{
 });
 function toggleDirectory(open){$('directory-panel').hidden=!open;$('show-directory').hidden=open;
  const app=document.querySelector('.app');app.classList.toggle('directory-hidden',!open);
- if(open){app.classList.remove('location-selected');$('info').style.display='none'}
+ if(open){app.classList.remove('location-selected');$('info').style.display='none';map.setMaxBounds(L.latLngBounds(C.bounds).pad(.03))}
  requestAnimationFrame(()=>map.invalidateSize({pan:false}))}
+function positionInfo(){
+ const info=$('info');if(!selected||info.style.display==='none')return;
+ const app=document.querySelector('.app'),mapRect=map.getContainer().getBoundingClientRect(),appRect=app.getBoundingClientRect();
+ const card=info.getBoundingClientRect(),point=map.latLngToContainerPoint([selected.lat,selected.lng]);
+ const mapLeft=mapRect.left-appRect.left,mapTop=mapRect.top-appRect.top,mapRight=mapRect.right-appRect.left,mapBottom=mapRect.bottom-appRect.top;
+ const markerX=mapLeft+point.x,markerY=mapTop+point.y,margin=10;
+ const minX=mapLeft+Math.min(margin,card.width/2),maxX=mapRight-Math.min(margin,card.width/2);
+ const left=Math.max(minX,Math.min(maxX,markerX));
+ const minTop=mapTop+selectedInfoInset,maxTop=mapBottom-card.height-selectedInfoInset;
+ let top=markerY-card.height-selectedInfoGap;
+ if(top<minTop){const below=markerY+selectedInfoGap;top=below<=maxTop?below:Math.max(minTop,Math.min(maxTop,top))}
+ else top=Math.min(top,maxTop);
+ info.style.left=`${left}px`;info.style.top=`${top}px`;info.style.right='auto';info.style.bottom='auto';info.style.transform='translateX(-50%)';
+}
+function keepInfoAboveMarker(){
+ const info=$('info');if(!selected||info.style.display==='none'||positioningInfo)return;
+ positioningInfo=true;
+ try{
+  const point=map.latLngToContainerPoint([selected.lat,selected.lng]),card=info.getBoundingClientRect(),needed=card.height+selectedInfoInset+selectedInfoGap;
+  if(point.y<needed&&map.getSize().y>needed+16){map.setMaxBounds(map.getBounds().pad(.25));map.panBy([0,point.y-needed],{animate:false})}
+  positionInfo();
+ }finally{positioningInfo=false}
+}
 function search(raw){const v=normalize(raw);const l=!v?C.buildings:C.buildings.filter(b=>normalize([b.name,b.label,...b.aliases].join(' ')).includes(v));
  render(l);say(v?(l.length?`${l.length} matching location${l.length===1?'':'s'} found`:'No matching location found. Try a shorter name or category.'):`Showing ${l.length} locations`)}
 function render(l){$('list').innerHTML=l.map(b=>`<div class="item${cur&&cur.id===b.id?' destination':''}" id="i-${b.id}" role="button" tabindex="0" onclick="pick('${b.id}')"><strong class="item-name">${b.name}</strong><span class="dest-tag"${cur&&cur.id===b.id?'':' hidden'}>Destination</span><small>${b.label}</small></div>`).join('');
  $('list').querySelectorAll('.item').forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}})}
 function clearRoute(){if(line){map.removeLayer(line);line=null}}
-function closeInfo(){$('info').style.display='none';
+function closeInfo(){$('info').style.display='none';map.setMaxBounds(L.latLngBounds(C.bounds).pad(.03));
  const app=document.querySelector('.app');app.classList.remove('location-selected');
  if(matchMedia('(max-width:760px)').matches&&app.classList.contains('directory-hidden'))toggleDirectory(true)}
-function clearDestination(){if(cur)mk[cur.id].setIcon(ic(0)).setZIndexOffset(0);if(selected&&(!cur||selected.id!==cur.id))mk[selected.id].setIcon(ic(0)).setZIndexOffset(0);cur=null;selected=null;$('info').style.display='none';document.querySelector('.app').classList.remove('location-selected');
+function clearDestination(){if(cur)mk[cur.id].setIcon(ic(0)).setZIndexOffset(0);if(selected&&(!cur||selected.id!==cur.id))mk[selected.id].setIcon(ic(0)).setZIndexOffset(0);cur=null;selected=null;$('info').style.display='none';map.setMaxBounds(L.latLngBounds(C.bounds).pad(.03));document.querySelector('.app').classList.remove('location-selected');
  document.querySelectorAll('.item').forEach(e=>{e.classList.remove('on','destination');const tag=e.querySelector('.dest-tag');if(tag)tag.hidden=true});$('set-destination').classList.remove('is-set');$('set-destination').textContent='Set destination';$('set-destination').disabled=false;$('set-destination').setAttribute('aria-pressed','false');$('clear-destination').style.display='none';clearRoute();
  history.replaceState(null,'',location.pathname+location.search);map.fitBounds(C.bounds);
  say('Destination cleared. Choose a building or place to set another destination.')}
@@ -71,11 +96,12 @@ function updateDestinationUI(){const active=!!(cur&&selected&&cur.id===selected.
  $('clear-destination').style.display=cur?'block':'none';
  document.querySelectorAll('.item').forEach(e=>{const dest=!!(cur&&e.id==='i-'+cur.id),tag=e.querySelector('.dest-tag');e.classList.toggle('destination',dest);if(tag)tag.hidden=!dest})}
 function pick(id){const b=C.buildings.find(x=>x.id==id);if(!b)return;
- if(selected&&selected.id!==id&&selected!==cur)mk[selected.id].setIcon(ic(0)).setZIndexOffset(0);selected=b;mk[id].setIcon(ic(1,cur===b)).setZIndexOffset(1000);
+ if(selected&&selected.id!==id){if(selected!==cur)mk[selected.id].setIcon(ic(0)).setZIndexOffset(0);$('info').style.display='none';map.setMaxBounds(L.latLngBounds(C.bounds).pad(.03))}
+ selected=b;mk[id].setIcon(ic(1,cur===b)).setZIndexOffset(1000);
  document.querySelectorAll('.item').forEach(e=>e.classList.toggle('on',e.id=='i-'+id));
  const li=$('i-'+id);if(li)li.scrollIntoView({block:'nearest'});
  const mobile=matchMedia('(max-width:760px)').matches,app=document.querySelector('.app');
- const focusLocation=()=>map.flyTo([b.lat,b.lng],map.getMinZoom()+(mobile ? .65 : 1.5));
+ const focusLocation=()=>{map.flyTo([b.lat,b.lng],map.getMinZoom()+(mobile ? .65 : 1.5));setTimeout(keepInfoAboveMarker,350)};
  if(mobile){
   app.classList.add('location-selected');
   if(!app.classList.contains('directory-hidden')){
@@ -91,6 +117,7 @@ function pick(id){const b=C.buildings.find(x=>x.id==id);if(!b)return;
  $('nm').textContent=b.name;$('ds').textContent=b.desc;
  updateDestinationUI();
  if(cur===b)route();else $('dist').textContent=cur?`Current destination: ${cur.name}. Set this location to change it.`:'Choose “Set destination” to display a pathway.';
+ positionInfo();
  if($('vg').checked&&me&&cur===b)tell()}
 function buildPathGraph(){pathGraph={};C.paths.forEach(path=>{for(let i=1;i<path.length;i++){
  const a=path[i-1],b=path[i],ka=a.join(','),kb=b.join(','),la=px(a[0],a[1]),lb=px(b[0],b[1]);
