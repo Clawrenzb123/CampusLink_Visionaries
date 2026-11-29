@@ -140,11 +140,14 @@ body.login{background-color:var(--navy);background-image:linear-gradient(90deg,r
  .app.directory-hidden #info{bottom:10px;max-height:min(34dvh,280px)}
  #info{left:10px;right:10px;bottom:calc(min(34dvh,340px) + 10px);width:auto;max-height:34dvh;overflow:auto}
  #info .ph{height:78px}
- .app.location-selected #info{left:auto;right:12px;bottom:12px;width:min(300px,calc(100vw - 24px));max-height:min(58dvh,380px);border-radius:8px}
- .app.location-selected #info .ph{height:112px}
- .app.location-selected #info .b{padding:12px}
- .app.location-selected #info h3{font-size:20px}
- .app.location-selected #info .btn{padding:10px 12px}
+ .app.location-selected #info{left:auto;right:12px;bottom:12px;width:min(270px,calc(100vw - 24px));max-height:min(50dvh,320px);border-radius:8px}
+ .app.location-selected #info .ph{height:92px}
+ .app.location-selected #info .b{padding:9px}
+ .app.location-selected #info .route-note{display:none}
+ .app.location-selected #info h3{font-size:18px}
+ .app.location-selected #info #dist{display:block;font-size:11px;line-height:1.35}
+ .app.location-selected #info .qr-icon-btn{flex-basis:34px;width:34px;height:34px}
+ .app.location-selected #info .btn{margin-top:8px;padding:8px 10px;font-size:12px}
  #info #close-info{right:50px}
 }
 @media(prefers-reduced-motion:reduce){.btn,.card,.home-card,.hd nav a{transition:none}}
