@@ -47,17 +47,21 @@ addEventListener('campus-ready',()=>{
  $('map-qr').onclick=()=>{if(selected)CampusQR.open(selected.name,selected.id)};
  $('vg').onchange=e=>{clearInterval(gt);if(e.target.checked){tell();gt=setInterval(()=>me&&tell(),25000)}};
  if(location.hash){pick(location.hash.slice(1));setDestination()}
+ else if(matchMedia('(max-width:760px)').matches)toggleDirectory(false);
 });
 function toggleDirectory(open){$('directory-panel').hidden=!open;$('show-directory').hidden=open;
- document.querySelector('.app').classList.toggle('directory-hidden',!open);
+ const app=document.querySelector('.app');app.classList.toggle('directory-hidden',!open);
+ if(open){app.classList.remove('location-selected');$('info').style.display='none'}
  requestAnimationFrame(()=>map.invalidateSize({pan:false}))}
 function search(raw){const v=normalize(raw);const l=!v?C.buildings:C.buildings.filter(b=>normalize([b.name,b.label,...b.aliases].join(' ')).includes(v));
  render(l);say(v?(l.length?`${l.length} matching location${l.length===1?'':'s'} found`:'No matching location found. Try a shorter name or category.'):`Showing ${l.length} locations`)}
 function render(l){$('list').innerHTML=l.map(b=>`<div class="item${cur&&cur.id===b.id?' destination':''}" id="i-${b.id}" role="button" tabindex="0" onclick="pick('${b.id}')"><strong class="item-name">${b.name}</strong><span class="dest-tag"${cur&&cur.id===b.id?'':' hidden'}>Destination</span><small>${b.label}</small></div>`).join('');
  $('list').querySelectorAll('.item').forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}})}
 function clearRoute(){if(line){map.removeLayer(line);line=null}}
-function closeInfo(){$('info').style.display='none'}
-function clearDestination(){if(cur)mk[cur.id].setIcon(ic(0)).setZIndexOffset(0);if(selected&&(!cur||selected.id!==cur.id))mk[selected.id].setIcon(ic(0)).setZIndexOffset(0);cur=null;selected=null;$('info').style.display='none';
+function closeInfo(){$('info').style.display='none';
+ const app=document.querySelector('.app');app.classList.remove('location-selected');
+ if(matchMedia('(max-width:760px)').matches&&app.classList.contains('directory-hidden'))toggleDirectory(true)}
+function clearDestination(){if(cur)mk[cur.id].setIcon(ic(0)).setZIndexOffset(0);if(selected&&(!cur||selected.id!==cur.id))mk[selected.id].setIcon(ic(0)).setZIndexOffset(0);cur=null;selected=null;$('info').style.display='none';document.querySelector('.app').classList.remove('location-selected');
  document.querySelectorAll('.item').forEach(e=>{e.classList.remove('on','destination');const tag=e.querySelector('.dest-tag');if(tag)tag.hidden=true});$('set-destination').classList.remove('is-set');$('set-destination').textContent='Set destination';$('set-destination').disabled=false;$('set-destination').setAttribute('aria-pressed','false');$('clear-destination').style.display='none';clearRoute();
  history.replaceState(null,'',location.pathname+location.search);map.fitBounds(C.bounds);
  say('Destination cleared. Choose a building or place to set another destination.')}
@@ -70,7 +74,10 @@ function updateDestinationUI(){const active=!!(cur&&selected&&cur.id===selected.
 function pick(id){const b=C.buildings.find(x=>x.id==id);if(!b)return;
  if(selected&&selected.id!==id&&selected!==cur)mk[selected.id].setIcon(ic(0)).setZIndexOffset(0);selected=b;mk[id].setIcon(ic(1,cur===b)).setZIndexOffset(1000);
  document.querySelectorAll('.item').forEach(e=>e.classList.toggle('on',e.id=='i-'+id));
- const li=$('i-'+id);if(li)li.scrollIntoView({block:'nearest'});map.flyTo([b.lat,b.lng],map.getMinZoom()+1.5);history.replaceState(null,'','#'+id);$('info').style.display='block';
+ const li=$('i-'+id);if(li)li.scrollIntoView({block:'nearest'});
+ const mobile=matchMedia('(max-width:760px)').matches,app=document.querySelector('.app');
+ if(mobile){app.classList.add('location-selected');if(!app.classList.contains('directory-hidden'))toggleDirectory(false)}
+ map.flyTo([b.lat,b.lng],map.getMinZoom()+(mobile ? .65 : 1.5));history.replaceState(null,'','#'+id);$('info').style.display='block';
  const im=$('ph'),empty=document.querySelector('#info .photo-empty');
  im.onerror=()=>{im.style.display='none';empty.style.display='flex'};
  im.onload=()=>{im.style.display='block';empty.style.display='none'};
