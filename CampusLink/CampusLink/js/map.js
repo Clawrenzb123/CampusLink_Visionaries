@@ -47,7 +47,6 @@ addEventListener('campus-ready',()=>{
  $('map-qr').onclick=()=>{if(selected)CampusQR.open(selected.name,selected.id)};
  $('vg').onchange=e=>{clearInterval(gt);if(e.target.checked){tell();gt=setInterval(()=>me&&tell(),25000)}};
  if(location.hash){pick(location.hash.slice(1));setDestination()}
- else if(matchMedia('(max-width:760px)').matches)toggleDirectory(false);
 });
 function toggleDirectory(open){$('directory-panel').hidden=!open;$('show-directory').hidden=open;
  const app=document.querySelector('.app');app.classList.toggle('directory-hidden',!open);
@@ -76,8 +75,15 @@ function pick(id){const b=C.buildings.find(x=>x.id==id);if(!b)return;
  document.querySelectorAll('.item').forEach(e=>e.classList.toggle('on',e.id=='i-'+id));
  const li=$('i-'+id);if(li)li.scrollIntoView({block:'nearest'});
  const mobile=matchMedia('(max-width:760px)').matches,app=document.querySelector('.app');
- if(mobile){app.classList.add('location-selected');if(!app.classList.contains('directory-hidden'))toggleDirectory(false)}
- map.flyTo([b.lat,b.lng],map.getMinZoom()+(mobile ? .65 : 1.5));history.replaceState(null,'','#'+id);$('info').style.display='block';
+ const focusLocation=()=>map.flyTo([b.lat,b.lng],map.getMinZoom()+(mobile ? .65 : 1.5));
+ if(mobile){
+  app.classList.add('location-selected');
+  if(!app.classList.contains('directory-hidden')){
+   toggleDirectory(false);
+   requestAnimationFrame(()=>{map.invalidateSize({pan:false});focusLocation()});
+  }else focusLocation();
+ }else focusLocation();
+ history.replaceState(null,'','#'+id);$('info').style.display='block';
  const im=$('ph'),empty=document.querySelector('#info .photo-empty');
  im.onerror=()=>{im.style.display='none';empty.style.display='flex'};
  im.onload=()=>{im.style.display='block';empty.style.display='none'};
