@@ -22,9 +22,9 @@ function openFullImage(){
 function setupMapGallery(b){
  const base=photo(b).replace(/\/photo\.jpg$/,'');
  const photoPaths=b.id==='iett-2'
-  ?[`${b.folder}/iett/photo.jpg`,photo(b)]
+  ?[`${b.folder}/iett/photo.jpg`]
   :b.id==='iett'
-   ?[`${b.folder}/iett-2/photo.jpg`,`${base}/photo3.jpg`,photo(b),`${base}/photo2.jpg`]
+   ?[`${b.folder}/iett-2/photo.jpg`,`${base}/photo3.jpg`,`${base}/photo2.jpg`]
    :[photo(b),`${base}/photo2.jpg`,`${base}/photo3.jpg`];
  const photos=[photoPaths[0]];
  const gallery=document.querySelector('#info .photo-gallery');
