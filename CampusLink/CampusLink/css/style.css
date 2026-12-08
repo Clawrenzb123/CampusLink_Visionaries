@@ -235,17 +235,18 @@ body.login{background-color:var(--navy);background-image:linear-gradient(90deg,r
 .welcome-features strong{color:var(--navy);font-size:13px}
 .welcome-features small{margin-top:3px;color:var(--mut);font-size:11px}
 @media(max-width:760px){
- .welcome-shell{align-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
- .welcome-card{padding:24px 18px 20px;border-radius:13px}
- .welcome-brand img{width:48px;height:48px}
+ .welcome-shell{align-items:center;padding:18px 20px calc(18px + env(safe-area-inset-bottom));background-image:linear-gradient(135deg,rgba(7,27,61,.18),rgba(7,27,61,.55)),url("../img/login-campus.png")}
+ .welcome-card{width:min(560px,100%);padding:20px 18px 16px;border-radius:13px;background:rgba(255,255,255,.88);backdrop-filter:blur(6px)}
+ .welcome-brand img{width:42px;height:42px}
  .welcome-brand strong{font-size:21px}
- .welcome-copy{margin-top:20px}
- .welcome-copy h1{font-size:clamp(31px,10vw,42px)}
- .welcome-copy p{font-size:14px}
- .welcome-actions{flex-direction:column}
+ .welcome-copy{margin-top:14px}
+ .welcome-copy h1{font-size:clamp(29px,8vw,36px)}
+ .welcome-copy p{font-size:13px;line-height:1.55}
+ .welcome-actions{flex-direction:column;gap:8px;margin-top:16px}
  .welcome-actions .btn{width:100%;text-align:center}
- .welcome-features{grid-template-columns:1fr;gap:8px;margin-top:20px;padding-top:14px}
- .welcome-features>div{padding:5px 0}
+ .welcome-features{grid-template-columns:1fr;gap:4px;margin-top:14px;padding-top:10px}
+ .welcome-features>div{padding:2px 0}
+ .feature-icon{flex-basis:32px;width:32px;height:32px;font-size:18px}
 }
 
 .about-page{width:min(1100px,calc(100% - 48px));margin:auto;padding:36px 0 54px}
