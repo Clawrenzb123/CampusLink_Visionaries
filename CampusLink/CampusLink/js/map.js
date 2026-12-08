@@ -20,17 +20,23 @@ function openFullImage(){
  $('image-viewer').showModal();
 }
 function setupMapGallery(b){
- const base=photo(b).replace(/\/photo\.jpg$/,''),photos=[photo(b)];
+ const base=photo(b).replace(/\/photo\.jpg$/,'');
+ const photoPaths=b.id==='iett-2'
+  ?[`${b.folder}/iett/photo.jpg`,photo(b)]
+  :b.id==='iett'
+   ?[`${b.folder}/iett-2/photo.jpg`,`${base}/photo3.jpg`,photo(b),`${base}/photo2.jpg`]
+   :[photo(b),`${base}/photo2.jpg`,`${base}/photo3.jpg`];
+ const photos=[photoPaths[0]];
  const gallery=document.querySelector('#info .photo-gallery');
  gallery.querySelectorAll('.gallery-arrow,.gallery-dots,.gallery-expand').forEach(el=>el.remove());
  gallery.insertAdjacentHTML('beforeend','<button type="button" class="gallery-expand" aria-label="View full image" title="View full image" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m0-5 7 7m6-7h5v5m0-5-7 7M8 21H3v-5m0 5 7-7m6 7h5v-5m0 5-7-7"/></svg></button>');
  gallery.querySelector('.gallery-expand').onclick=openFullImage;
- mapGalleryPhotos=photos;mapGalleryIndex=0;
- Promise.all([2,3].map(n=>new Promise(resolve=>{
-  const candidate=base+'/photo'+n+'.jpg',probe=new Image();
+ mapGalleryPhotos=photos;mapGalleryIndex=0;showMapGalleryPhoto(0);
+ Promise.all(photoPaths.slice(1).map(candidate=>new Promise(resolve=>{
+  const probe=new Image();
   probe.onload=()=>resolve(candidate);probe.onerror=()=>resolve(null);probe.src=candidate;
  }))).then(extra=>{
-  mapGalleryPhotos=[photo(b),...extra.filter(Boolean)];
+  mapGalleryPhotos=[...photos,...extra.filter(Boolean)];
   if(mapGalleryPhotos.length>1){
    gallery.insertAdjacentHTML('beforeend','<button type="button" class="gallery-arrow gallery-prev" aria-label="Previous photo">‹</button><button type="button" class="gallery-arrow gallery-next" aria-label="Next photo">›</button><div class="gallery-dots"></div>');
    gallery.querySelector('.gallery-dots').innerHTML=mapGalleryPhotos.map((_,i)=>`<button type="button" class="gallery-dot${i===0?' active':''}" aria-label="Photo ${i+1}"></button>`).join('');
