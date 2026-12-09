@@ -1,4 +1,4 @@
-const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,cur=null,selected=null,gt=null,locWatch=null,pathGraph={};
+const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,cur=null,selected=null,gt=null,locWatch=null,locFixTimer=null,pathGraph={};
 const normalize=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const fm=d=>d>=1000?(d/1000).toFixed(1)+' kilometers':Math.round(d)+' meters';
 const selectedInfoGap=18,selectedInfoInset=8;
@@ -167,14 +167,27 @@ function route(){clearRoute();if(!me||!cur){if(selected===cur)$('dist').textCont
  line=L.polyline(result.points,{color:'#1464d2',weight:6,opacity:.9,lineCap:'round',lineJoin:'round'}).addTo(map);
  const d=result.distance;if(selected===cur)$('dist').textContent=`Approx. campus pathway: ${fm(d)} · ${Math.max(1,Math.round(d/70))} min estimated walk.`}
 function say(t){$('status').textContent=t}
-function goMe(cb){if(!navigator.geolocation)return say('Geolocation is not supported in this browser');say('Finding your approximate location…');
-  if(locWatch!==null){navigator.geolocation.clearWatch(locWatch);locWatch=null}
-  locWatch=navigator.geolocation.watchPosition(p=>{const first=!me;me=[p.coords.latitude,p.coords.longitude];
-  meM?meM.setLatLng(me):meM=L.marker(me,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]})}).addTo(map).bindTooltip('You are here');
-   const radius=Math.max(10,Math.round(p.coords.accuracy||0));if(accuracyM){accuracyM.setLatLng(me).setRadius(radius)}else accuracyM=L.circle(me,{radius,weight:1,color:'#2d8cff',fillOpacity:.08}).addTo(map);
-   say(`${L.latLngBounds(C.bounds).contains(me)?'Location found':'You appear to be outside the campus'} · accuracy about ${radius} m`);route();if(first&&cb)cb()},
-   ()=>say('Location unavailable. Allow location access or use the searchable directory.'),
-   {enableHighAccuracy:true,timeout:15000,maximumAge:5000})}
+function applyLocation(p,cb){const first=!me;me=[p.coords.latitude,p.coords.longitude];
+ meM?meM.setLatLng(me):meM=L.marker(me,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]})}).addTo(map).bindTooltip('You are here');
+ const radius=Math.max(10,Math.round(p.coords.accuracy||0));if(accuracyM){accuracyM.setLatLng(me).setRadius(radius)}else accuracyM=L.circle(me,{radius,weight:1,color:'#2d8cff',fillOpacity:.08}).addTo(map);
+ say(`${L.latLngBounds(C.bounds).contains(me)?'Location found':'You appear to be outside the campus'} · accuracy about ${radius} m`);route();if(first&&cb)cb()}
+function goMe(cb){if(!navigator.geolocation)return say('Geolocation is not supported in this browser');say('Finding your best available location…');
+ if(locWatch!==null){navigator.geolocation.clearWatch(locWatch);locWatch=null}
+ if(locFixTimer!==null){clearTimeout(locFixTimer);locFixTimer=null}
+ let bestFix=null,collectionComplete=false,pendingCallback=cb;
+ const applyFix=p=>{applyLocation(p,pendingCallback);pendingCallback=null};
+ locWatch=navigator.geolocation.watchPosition(p=>{
+  if(collectionComplete){applyFix(p);return}
+  if(!bestFix||p.coords.accuracy<bestFix.coords.accuracy)bestFix=p;
+ },()=>{
+  if(locFixTimer!==null){clearTimeout(locFixTimer);locFixTimer=null}
+  say(me?'Location updates unavailable; showing your last fix.':'Location unavailable. Allow location access or use the searchable directory.')
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+ locFixTimer=setTimeout(()=>{
+  locFixTimer=null;collectionComplete=true;
+  if(bestFix)applyFix(bestFix);
+  else say('Still waiting for your location…')
+ },8000)}
 // Voice teller: says where you are and how far the destination is
 function tell(){if(!me){speak('Finding your location. Please allow location access.');return goMe(tell)}
  let best=null,bd=1e12;C.buildings.forEach(b=>{const d=map.distance(me,[b.lat,b.lng]);if(d<bd){bd=d;best=b}});
