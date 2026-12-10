@@ -1,4 +1,4 @@
-const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,routeBadge=null,cur=null,selected=null,gt=null,locWatch=null,locFixTimer=null,pathGraph={};
+const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,routeBadge=null,cur=null,selected=null,gt=null,locWatch=null,locFixTimer=null,pathGraph={},gpsMe=null,demoActive=false,demoMarker=null;
 const normalize=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const fm=d=>d>=1000?(d/1000).toFixed(1)+' kilometers':Math.round(d)+' meters';
 const selectedInfoGap=18,selectedInfoInset=8;
@@ -55,7 +55,8 @@ addEventListener('campus-ready',()=>{
  L.imageOverlay('img/campus-plan.png',C.bounds).addTo(map);map.fitBounds(C.bounds);
  const z=map.getBoundsZoom(C.bounds);map.setMinZoom(z).setMaxZoom(z+2.5).setMaxBounds(L.latLngBounds(C.bounds).pad(.03));
  buildPathGraph();
- C.buildings.forEach(b=>{mk[b.id]=L.marker([b.lat,b.lng],{icon:ic(0)}).addTo(map).bindTooltip(b.name,{className:'campus-location-tooltip',direction:'top',offset:[0,-8]}).on('click',()=>pick(b.id))});
+ C.buildings.forEach(b=>{mk[b.id]=L.marker([b.lat,b.lng],{icon:ic(0)}).addTo(map).bindTooltip(b.name,{className:'campus-location-tooltip',direction:'top',offset:[0,-8]}).on('click',e=>{if(demoActive){moveDemoLocation([e.latlng.lat,e.latlng.lng]);pick(b.id)}else pick(b.id)})});
+ map.on('click',e=>{if(demoActive)moveDemoLocation([e.latlng.lat,e.latlng.lng])});
  render(C.buildings); $('q').oninput=e=>search(e.target.value);
  $('q').onkeydown=e=>{if(e.key==='Enter'){const first=$('list').querySelector('.item');if(first)first.click()}};
  $('close-info').onclick=closeInfo;
@@ -64,6 +65,7 @@ addEventListener('campus-ready',()=>{
  $('image-viewer').addEventListener('click',e=>{if(e.target===$('image-viewer'))$('image-viewer').close()});
  $('set-destination').onclick=setDestination;
  $('clear-destination').onclick=clearDestination;
+ $('demo-location').onclick=toggleDemoLocation;
  $('hide-directory').onclick=()=>toggleDirectory(false);
  $('show-directory').onclick=()=>toggleDirectory(true);
  $('map-qr').onclick=()=>{if(selected)CampusQR.open(selected.name,selected.id)};
@@ -178,8 +180,9 @@ function snapToPath(graph,point,key){
  });
  return key
 }
+function clonePathGraph(){const graph={};Object.keys(pathGraph).forEach(key=>graph[key]={xy:pathGraph[key].xy,edges:pathGraph[key].edges.map(edge=>({...edge}))});return graph}
 function findPath(start,end){
- const graph={};Object.keys(pathGraph).forEach(key=>graph[key]={xy:pathGraph[key].xy,edges:pathGraph[key].edges.map(edge=>({...edge}))});
+ const graph=clonePathGraph();
  const from=snapToPath(graph,start,'__route-start'),to=snapToPath(graph,end,'__route-end');if(!from||!to)return null;
  const dist={},prev={},unvisited=new Set(Object.keys(graph));unvisited.forEach(k=>dist[k]=Infinity);dist[from]=0;
  while(unvisited.size){let current=null,best=Infinity;unvisited.forEach(k=>{if(dist[k]<best){best=dist[k];current=k}});
@@ -201,7 +204,7 @@ function routeMidpoint(points,distance){
  }
  return points[points.length-1]
 }
-function route(){const fitRoute=!line;clearRoute();if(!me||!cur){if(selected===cur)$('dist').textContent=me?'':'Press “Where am I?” for an approximate campus pathway.';return}
+function route(){const fitRoute=!line;clearRoute();if(!me||!cur){if(selected===cur)$('dist').textContent=me?'':'Press “Where am I?” or try the Gate 3 demo to preview a campus pathway.';return}
  if(!L.latLngBounds(C.bounds).contains(me)){if(selected===cur)$('dist').textContent='An on-campus pathway is available after your location is on campus.';return}
  const result=findPath(me,[cur.lat,cur.lng]);if(!result){$('dist').textContent='No pathway could be found for this location.';return}
  line=L.featureGroup([
@@ -214,10 +217,45 @@ function route(){const fitRoute=!line;clearRoute();if(!me||!cur){if(selected===c
   icon:L.divIcon({className:'',html:`<div class="route-badge" role="img" aria-label="Walking route, ${minutes} minutes, ${distanceLabel}"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m11 7-2 5 4 2 2 5m-6-7-3 4H3m7-2-2 5m3-7 4-4 3 2"/></svg>${minutes} min</strong><span>${distanceLabel}</span></div>`,iconSize:[82,50],iconAnchor:[41,50]})}).addTo(map);
  if(selected===cur)$('dist').textContent=`Approx. campus pathway: ${fm(d)} · ${minutes} min estimated walk.`}
 function say(t){$('status').textContent=t}
-function applyLocation(p,cb){const radius=Math.max(10,Math.round(p.coords.accuracy||0));
- const first=!me;me=C.plan.gpsToMap(p.coords.latitude,p.coords.longitude);
- meM?meM.setLatLng(me):meM=L.marker(me,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]})}).addTo(map).bindTooltip('You are here');
- if(accuracyM){accuracyM.setLatLng(me).setRadius(radius)}else accuracyM=L.circle(me,{radius,weight:1,color:'#2d8cff',fillOpacity:.08}).addTo(map);
+function toggleDemoLocation(){
+ const button=$('demo-location');
+ if(demoActive){
+  demoActive=false;if(demoMarker){map.removeLayer(demoMarker);demoMarker=null}
+  button.textContent='Try sample location · Gate 3';button.setAttribute('aria-pressed','false');button.classList.remove('demo-active');
+  if(gpsMe){
+   me=gpsMe;if(meM)meM.addTo(map);if(accuracyM)accuracyM.addTo(map);
+   clearRoute();route();say('Demo off. Restored your most recent GPS location.');
+  }else{
+   me=null;clearRoute();route();map.fitBounds(C.bounds);say('Demo off. Press “Where am I?” to use your real location.');
+  }
+  return
+ }
+ const gate=C.buildings.find(b=>b.id==='gate-g3');
+ if(!gate){say('Gate 3 is unavailable as a demo location.');return}
+ demoActive=true;me=[gate.lat,gate.lng];
+ if(meM)map.removeLayer(meM);if(accuracyM)map.removeLayer(accuracyM);
+ demoMarker=L.marker(me,{icon:L.divIcon({className:'',html:'<div class="demo-marker"></div>',iconSize:[24,24],iconAnchor:[12,12]}),interactive:false,keyboard:false,zIndexOffset:1500}).addTo(map);
+ button.textContent='Demo ON · Gate 3 (turn off)';button.setAttribute('aria-pressed','true');button.classList.add('demo-active');
+ clearRoute();route();if(!cur)map.setView(me,Math.max(map.getZoom(),map.getMinZoom()+1));
+ say('Demo location active at Gate 3. Click the campus map to move the sample position.');
+}
+function moveDemoLocation(point){
+ if(!L.latLngBounds(C.bounds).contains(point)){say('Place the demo location inside the campus map.');return}
+ const graph=clonePathGraph(),key=snapToPath(graph,point,'__demo-location');
+ if(!key){say('No mapped walkway is available near that point.');return}
+ me=graph[key].xy;demoMarker.setLatLng(me);$('demo-location').textContent='Demo ON · custom point (turn off)';
+ clearRoute();route();say('Demo location moved to the nearest mapped walkway. Click the campus map to move it again.');
+}
+function locateMe(){if(demoActive)toggleDemoLocation();tell()}
+function applyLocation(p,cb){const radius=Math.max(10,Math.round(p.coords.accuracy||0)),first=!gpsMe;
+ gpsMe=C.plan.gpsToMap(p.coords.latitude,p.coords.longitude);
+ meM?meM.setLatLng(gpsMe):meM=L.marker(gpsMe,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]})}).bindTooltip('You are here');
+ if(accuracyM){accuracyM.setLatLng(gpsMe).setRadius(radius)}else accuracyM=L.circle(gpsMe,{radius,weight:1,color:'#2d8cff',fillOpacity:.08});
+ if(demoActive){
+  if(map.hasLayer(meM))map.removeLayer(meM);if(map.hasLayer(accuracyM))map.removeLayer(accuracyM);
+  if(first&&cb)cb();return true
+ }
+ me=gpsMe;meM.addTo(map);accuracyM.addTo(map);
  say(radius>maxLocationAccuracy?`Approximate location · GPS accuracy about ${radius} m`:`${L.latLngBounds(C.bounds).contains(me)?'Location found':'You appear to be outside the campus'} · accuracy about ${radius} m`);route();if(first&&cb)cb();return true}
 function goMe(cb){if(!navigator.geolocation)return say('Geolocation is not supported in this browser');say('Finding your best available location…');
  if(locWatch!==null){navigator.geolocation.clearWatch(locWatch);locWatch=null}
@@ -229,7 +267,7 @@ function goMe(cb){if(!navigator.geolocation)return say('Geolocation is not suppo
   if(!bestFix||p.coords.accuracy<bestFix.coords.accuracy)bestFix=p;
  },()=>{
   if(locFixTimer!==null){clearTimeout(locFixTimer);locFixTimer=null}
-  say(me?'Location updates unavailable; showing your last fix.':'Location unavailable. Allow location access or use the searchable directory.')
+  if(!demoActive)say(gpsMe?'Location updates unavailable; showing your last fix.':'Location unavailable. Allow location access or use the searchable directory.')
  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
  locFixTimer=setTimeout(()=>{
   locFixTimer=null;collectionComplete=true;
@@ -242,4 +280,5 @@ function tell(){if(!me){speak('Finding your location. Please allow location acce
  let t=L.latLngBounds(C.bounds).contains(me)?`You are near ${best.name}, about ${fm(bd)} away.`:`You appear to be outside the campus. The nearest campus location is ${best.name}, ${fm(bd)} away.`;
  if(cur){const routeResult=findPath(me,[cur.lat,cur.lng]);t+=routeResult?` The approximate campus pathway to ${cur.name} is ${fm(routeResult.distance)}.`:` Select a destination on campus for an approximate pathway.`}
  else t+=' Choose a destination to hear how far it is.';
+ if(demoActive)t=`Demo mode. ${t}`;
  say(t);speak(t)}
