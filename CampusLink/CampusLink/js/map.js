@@ -1,6 +1,7 @@
 const C=CAMPUS,$=id=>document.getElementById(id),mk={};let map,me=null,meM=null,accuracyM=null,line=null,routeBadge=null,cur=null,selected=null,gt=null,locWatch=null,locFixTimer=null,pathGraph={},gpsMe=null,demoActive=false,demoMarker=null;
 const normalize=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const fm=d=>d>=1000?(d/1000).toFixed(1)+' kilometers':Math.round(d)+' meters';
+const routeTargets=destination=>destination.routeAccess||[[destination.lat,destination.lng]];
 const selectedInfoGap=18,selectedInfoInset=8;
 const maxLocationAccuracy=35;
 const ic=(s,d)=>L.divIcon({className:'',html:`<div class="dot${s?' sel':''}${d?' dest':''}"></div>`,iconSize:[22,22],iconAnchor:[11,11]});
@@ -191,6 +192,11 @@ function findPath(start,end){
  if(!isFinite(dist[to]))return null;const keys=[];for(let k=to;k;k=prev[k]){keys.unshift(k);if(k===from)break}
  if(keys[0]!==from)return null;return{points:keys.map(k=>graph[k].xy),distance:dist[to]}
 }
+function findDestinationPath(start,destination){
+ let best=null;
+ routeTargets(destination).forEach(target=>{const candidate=findPath(start,target);if(candidate&&(!best||candidate.distance<best.distance))best=candidate});
+ return best
+}
 function routeMidpoint(points,distance){
  let remaining=distance/2;
  for(let i=1;i<points.length;i++){
@@ -206,7 +212,7 @@ function routeMidpoint(points,distance){
 }
 function route(){const fitRoute=!line;clearRoute();if(!me||!cur){if(selected===cur)$('dist').textContent=me?'':'Press “Where am I?” or try the Gate 3 demo to preview a campus pathway.';return}
  if(!L.latLngBounds(C.bounds).contains(me)){if(selected===cur)$('dist').textContent='An on-campus pathway is available after your location is on campus.';return}
- const result=findPath(me,[cur.lat,cur.lng]);if(!result){$('dist').textContent='No pathway could be found for this location.';return}
+ const result=findDestinationPath(me,cur);if(!result){$('dist').textContent='No pathway could be found for this location.';return}
  line=L.featureGroup([
   L.polyline(result.points,{color:'#fff7ed',weight:10,opacity:.95,lineCap:'round',lineJoin:'round',className:'campus-route-casing'}),
   L.polyline(result.points,{color:'#d45b20',weight:5,opacity:1,lineCap:'butt',lineJoin:'round',dashArray:'12 8',className:'campus-route-flow'})
@@ -241,10 +247,8 @@ function toggleDemoLocation(){
 }
 function moveDemoLocation(point){
  if(!L.latLngBounds(C.bounds).contains(point)){say('Place the demo location inside the campus map.');return}
- const graph=clonePathGraph(),key=snapToPath(graph,point,'__demo-location');
- if(!key){say('No mapped walkway is available near that point.');return}
- me=graph[key].xy;demoMarker.setLatLng(me);$('demo-location').textContent='Demo ON · custom point (turn off)';
- clearRoute();route();say('Demo location moved to the nearest mapped walkway. Click the campus map to move it again.');
+ me=point;demoMarker.setLatLng(me);$('demo-location').textContent='Demo ON · custom point (turn off)';
+ clearRoute();route();say('Demo location set where you clicked. The route follows the nearest mapped walkway. Click the campus map to move it again.');
 }
 function locateMe(){if(demoActive)toggleDemoLocation();tell()}
 function applyLocation(p,cb){const radius=Math.max(10,Math.round(p.coords.accuracy||0)),first=!gpsMe;
@@ -278,7 +282,7 @@ function goMe(cb){if(!navigator.geolocation)return say('Geolocation is not suppo
 function tell(){if(!me){speak('Finding your location. Please allow location access.');return goMe(tell)}
  let best=null,bd=1e12;C.buildings.forEach(b=>{const d=map.distance(me,[b.lat,b.lng]);if(d<bd){bd=d;best=b}});
  let t=L.latLngBounds(C.bounds).contains(me)?`You are near ${best.name}, about ${fm(bd)} away.`:`You appear to be outside the campus. The nearest campus location is ${best.name}, ${fm(bd)} away.`;
- if(cur){const routeResult=findPath(me,[cur.lat,cur.lng]);t+=routeResult?` The approximate campus pathway to ${cur.name} is ${fm(routeResult.distance)}.`:` Select a destination on campus for an approximate pathway.`}
+ if(cur){const routeResult=findDestinationPath(me,cur);t+=routeResult?` The approximate campus pathway to ${cur.name} is ${fm(routeResult.distance)}.`:` Select a destination on campus for an approximate pathway.`}
  else t+=' Choose a destination to hear how far it is.';
  if(demoActive)t=`Demo mode. ${t}`;
  say(t);speak(t)}
