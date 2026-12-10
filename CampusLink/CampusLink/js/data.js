@@ -1,6 +1,6 @@
 // Every place below is taken from the official DOrSU Main Campus plan (public/img/campus-plan.png).
 // x,y = position on that plan image (1372 x 870). Last field "p" = a place (not a building).
-const NW=[6.93269,126.25287],SE=[6.93041,126.25647]; // real-world corners of the plan (north-west, south-east)
+const MAP_WIDTH=1372,MAP_HEIGHT=870;
 const RAW=`tza|TZA Building|Academic Building|420|17
 grad|Grad School|Academic Building|737|17
 acad5|5 Storey Acad Bldg|Academic Building|990|100
@@ -50,7 +50,72 @@ tank-2|Tank (North)|Place|1268|152|p
 gate-g1|Gate G1|Place|1237|860|p
 gate-g2|Gate G2|Place|808|860|p
 gate-g3|Gate G3|Place|688|860|p`;
-const px=(x,y)=>[NW[0]-y/870*(NW[0]-SE[0]),NW[1]+x/1372*(SE[1]-NW[1])];
+const CALIBRATION={
+ gym:[6.931364486956077,126.25556038019587],
+ dorm:[6.930560189343422,126.25573854788956],
+ tza:[6.930422992936745,126.25436878730692],
+ hotel:[6.930226440739199,126.25474611929384],
+ supply:[6.9300453830696584,126.25470186284709],
+ hrm:[6.930131125949721,126.25512257293713],
+ grad:[6.931077942586995,126.25383728595496],
+ acad5:[6.9316555983296295,126.25355876745496],
+ nursing:[6.932078308270657,126.25401618684782],
+ science:[6.931846661855883,126.25432195866193],
+ 'food-court':[6.931758795944642,126.25431927645303],
+ 'gate-g3':[6.932328592788723,126.25552627050583],
+ 'gate-g2':[6.932589527555688,126.25534924471869],
+ 'gate-g1':[6.933489485148816,126.25465991701215],
+ admin:[6.932179487142258,126.25541361773293],
+ tiec:[6.932569956281735,126.25516424022115],
+ clinic:[6.932237486090079,126.2546283703021],
+ swk:[6.932417969940815,126.25449440282217],
+ iett:[6.9329530883267125,126.25437319413356],
+ 'info-tech':[6.932221654170232,126.25341309383015],
+ evac:[6.931174,126.254826],
+ lab:[6.9325449055409365,126.25307906849932],
+ 'library-1':[6.93232931120968,126.25487397734801],
+ 'library-2':[6.932791602955963,126.25484527003147]
+};
+const rawLocations=RAW.split('\n').map(l=>{const [id,name,label,x,y,p]=l.split('|');return{id,name,label,x:+x,y:+y,p}});
+const calibrationPoints=Object.entries(CALIBRATION).map(([id,[lat,lng]])=>{
+ const location=rawLocations.find(item=>item.id===id);
+ if(!location)throw new Error(`Unknown calibration location: ${id}`);
+ return[location.x,location.y,lat,lng];
+});
+const originLat=calibrationPoints.reduce((sum,p)=>sum+p[2],0)/calibrationPoints.length;
+const originLng=calibrationPoints.reduce((sum,p)=>sum+p[3],0)/calibrationPoints.length;
+const metersPerDegree=111320,longitudeScale=metersPerDegree*Math.cos(originLat*Math.PI/180);
+function fitCoordinate(index){
+ const meanX=calibrationPoints.reduce((sum,p)=>sum+p[0],0)/calibrationPoints.length;
+ const meanY=calibrationPoints.reduce((sum,p)=>sum+p[1],0)/calibrationPoints.length;
+ const meanZ=calibrationPoints.reduce((sum,p)=>sum+(index===2?(p[2]-originLat)*metersPerDegree:(p[3]-originLng)*longitudeScale),0)/calibrationPoints.length;
+ let xx=0,yy=0,xy=0,xz=0,yz=0;
+ calibrationPoints.forEach(p=>{
+  const x=p[0]-meanX,y=p[1]-meanY;
+  const z=index===2?(p[2]-originLat)*metersPerDegree:(p[3]-originLng)*longitudeScale;
+  xx+=x*x;yy+=y*y;xy+=x*y;xz+=x*(z-meanZ);yz+=y*(z-meanZ);
+ });
+ const determinant=xx*yy-xy*xy;
+ const xScale=(xz*yy-yz*xy)/determinant,yScale=(yz*xx-xz*xy)/determinant;
+ return[meanZ-xScale*meanX-yScale*meanY,xScale,yScale];
+}
+const north=fitCoordinate(2),east=fitCoordinate(3);
+const metersPerPixel=Math.sqrt((east[1]**2+north[1]**2+east[2]**2+north[2]**2)/2);
+const mapOrigin=[originLat,originLng];
+const px=(x,y)=>[
+ mapOrigin[0]+(MAP_HEIGHT-y)*metersPerPixel/metersPerDegree,
+ mapOrigin[1]+x*metersPerPixel/longitudeScale
+];
+const bounds=[
+ px(0,MAP_HEIGHT),
+ px(MAP_WIDTH,0)
+];
+function gpsToMap(lat,lng){
+ const e=(lng-originLng)*longitudeScale-east[0],n=(lat-originLat)*metersPerDegree-north[0];
+ const determinant=east[1]*north[2]-east[2]*north[1];
+ const x=(e*north[2]-east[2]*n)/determinant,y=(east[1]*n-e*north[1])/determinant;
+ return px(x,y);
+}
 const ALIASES={
  'info-tech':['IT Building','ITE Building','ICT Building','Information Technology'],
  'bitm-lab':['BITM Laboratory','Business Technology Laboratory'],
@@ -87,7 +152,7 @@ const PATHS=[
  [[800,820],[1000,820],[1100,820],[1237,820],[1237,860],[1310,860],[1310,820]],
  [[1100,700],[1100,820]]
 ];
-window.CAMPUS={bounds:[NW,SE],buildings:RAW.split('\n').map(l=>{const [id,name,label,x,y,p]=l.split('|'),[lat,lng]=px(+x,+y);
+window.CAMPUS={bounds,plan:{width:MAP_WIDTH,height:MAP_HEIGHT,metersPerPixel,gpsToMap},buildings:rawLocations.map(({id,name,label,x,y,p})=>{const [lat,lng]=px(x,y);
  return{id,name,label,lat,lng,folder:p?'places':'buildings',
  aliases:[...(ALIASES[id]||[]),name.toLowerCase().replace(/ bldg| building/,'')],
  desc:label+' · DOrSU Main Campus'}}),paths:PATHS};

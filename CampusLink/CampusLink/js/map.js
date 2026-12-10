@@ -170,7 +170,7 @@ function route(){clearRoute();if(!me||!cur){if(selected===cur)$('dist').textCont
 function say(t){$('status').textContent=t}
 function applyLocation(p,cb){const radius=Math.max(10,Math.round(p.coords.accuracy||0));
  if(radius>maxLocationAccuracy){say(me?`GPS accuracy is about ${radius} m; keeping your last reliable location.`:`GPS accuracy is about ${radius} m, too low to identify your building. Turn on Precise location and try again.`);return false}
- const first=!me;me=[p.coords.latitude,p.coords.longitude];
+ const first=!me;me=C.plan.gpsToMap(p.coords.latitude,p.coords.longitude);
  meM?meM.setLatLng(me):meM=L.marker(me,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]})}).addTo(map).bindTooltip('You are here');
  if(accuracyM){accuracyM.setLatLng(me).setRadius(radius)}else accuracyM=L.circle(me,{radius,weight:1,color:'#2d8cff',fillOpacity:.08}).addTo(map);
  say(`${L.latLngBounds(C.bounds).contains(me)?'Location found':'You appear to be outside the campus'} · accuracy about ${radius} m`);route();if(first&&cb)cb();return true}
